@@ -1,7 +1,7 @@
 """Tracing hooks.
 
-This file intentionally avoids binding to one provider. Students can plug in LangSmith,
-Langfuse, OpenTelemetry, or simple JSON traces.
+The default implementation is provider-neutral and records timing metadata. Production
+deployments can wrap this context manager with LangSmith, Langfuse, or OpenTelemetry.
 """
 
 from collections.abc import Iterator
@@ -12,10 +12,7 @@ from typing import Any
 
 @contextmanager
 def trace_span(name: str, attributes: dict[str, Any] | None = None) -> Iterator[dict[str, Any]]:
-    """Minimal span context used by the skeleton.
-
-    TODO(student): Replace or augment with LangSmith/Langfuse provider spans.
-    """
+    """Minimal span context used by the workflow and benchmark code."""
 
     started = perf_counter()
     span: dict[str, Any] = {"name": name, "attributes": attributes or {}, "duration_seconds": None}

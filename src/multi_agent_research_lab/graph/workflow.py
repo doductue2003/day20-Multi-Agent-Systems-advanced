@@ -1,6 +1,12 @@
 """LangGraph workflow skeleton."""
 
-from multi_agent_research_lab.core.errors import StudentTodoError
+from multi_agent_research_lab.agents import (
+    AnalystAgent,
+    ResearcherAgent,
+    SupervisorAgent,
+    WriterAgent,
+)
+from multi_agent_research_lab.core.errors import AgentExecutionError
 from multi_agent_research_lab.core.state import ResearchState
 
 
@@ -11,18 +17,35 @@ class MultiAgentWorkflow:
     """
 
     def build(self) -> object:
-        """Create a LangGraph graph.
+        """Return the local graph node registry.
 
-        TODO(student): Implement nodes, edges, conditional routing, and stop condition.
-        Suggested nodes: supervisor, researcher, analyst, writer, optional critic.
+        This starter keeps orchestration dependency-free. The returned mapping mirrors
+        the graph nodes and can be replaced by a LangGraph builder later.
         """
 
-        raise StudentTodoError("TODO(student): implement MultiAgentWorkflow.build")
+        return {
+            "supervisor": SupervisorAgent(),
+            "researcher": ResearcherAgent(),
+            "analyst": AnalystAgent(),
+            "writer": WriterAgent(),
+        }
 
     def run(self, state: ResearchState) -> ResearchState:
-        """Execute the graph and return final state.
+        """Execute the graph and return final state."""
 
-        TODO(student): Compile graph, invoke it, and convert result back to ResearchState.
-        """
-
-        raise StudentTodoError("TODO(student): implement MultiAgentWorkflow.run")
+        nodes = self.build()
+        while True:
+            state = nodes["supervisor"].run(state)
+            route = state.route_history[-1]
+            if route == "done":
+                state.add_trace_event("workflow.done", {"iterations": state.iteration})
+                return state
+            agent = nodes.get(route)
+            if agent is None:
+                raise AgentExecutionError(f"Unknown route from supervisor: {route}")
+            try:
+                state = agent.run(state)
+            except Exception as exc:
+                state.errors.append(f"{route} failed: {exc}")
+                state.add_trace_event("workflow.error", {"route": route, "error": str(exc)})
+                raise AgentExecutionError(f"{route} failed") from exc

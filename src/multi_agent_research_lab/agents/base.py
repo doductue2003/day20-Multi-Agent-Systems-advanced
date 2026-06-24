@@ -1,7 +1,6 @@
 """Base agent contract.
 
-The concrete agent classes intentionally contain TODOs. The goal is to force students
-to make design decisions instead of receiving a finished implementation.
+Concrete agent classes implement this contract and mutate the shared ResearchState.
 """
 
 from abc import ABC, abstractmethod

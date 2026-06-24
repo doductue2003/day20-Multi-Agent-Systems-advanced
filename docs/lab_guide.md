@@ -2,76 +2,91 @@
 
 ## Scenario
 
-Bạn cần xây dựng một research assistant có thể nhận câu hỏi dài, tìm thông tin, phân tích và viết câu trả lời cuối cùng. Lab yêu cầu so sánh hai cách làm:
+Build a research assistant that can receive a long-form question, collect sources,
+analyze the evidence, and write a final answer. The lab compares two approaches:
 
-1. **Single-agent baseline**: một agent làm toàn bộ.
-2. **Multi-agent workflow**: Supervisor điều phối Researcher, Analyst, Writer.
+1. **Single-agent baseline**: one agent handles the whole task.
+2. **Multi-agent workflow**: Supervisor coordinates Researcher, Analyst, and Writer.
 
-## Quy tắc quan trọng
+## Important Rules
 
-- Không thêm agent nếu không có lý do rõ ràng.
-- Mỗi agent phải có responsibility riêng.
-- Shared state phải đủ rõ để debug.
-- Phải có trace hoặc log cho từng bước.
-- Phải benchmark, không chỉ nhìn output bằng cảm tính.
+- Do not add agents without a clear reason.
+- Each agent must have a distinct responsibility.
+- Shared state must be explicit enough for debugging.
+- Each step should leave trace/log evidence.
+- Benchmark the system instead of judging only by a nice-looking output.
 
 ## Milestone 1: Baseline
 
-File gợi ý:
+Suggested files:
 
 - `src/multi_agent_research_lab/cli.py`
 - `src/multi_agent_research_lab/services/llm_client.py`
 
-TODO(student): thay baseline placeholder bằng một call LLM thật.
+Implemented behavior:
+
+- `baseline` calls `LLMClient.complete`.
+- `LLMClient` uses OpenAI when `OPENAI_API_KEY` is configured.
+- Without a key, it returns a deterministic local fallback so the lab can run offline.
 
 ## Milestone 2: Supervisor
 
-File gợi ý:
+Suggested files:
 
 - `src/multi_agent_research_lab/agents/supervisor.py`
 - `src/multi_agent_research_lab/graph/workflow.py`
 
-TODO(student): implement routing policy.
+Routing policy:
 
-Gợi ý câu hỏi thiết kế:
+- Call Researcher when `research_notes` is missing.
+- Call Analyst when `analysis_notes` is missing.
+- Call Writer when `final_answer` is missing.
+- Stop when `final_answer` exists or `MAX_ITERATIONS` is reached.
 
-- Khi nào gọi Researcher?
-- Khi nào gọi Analyst?
-- Khi nào gọi Writer?
-- Khi nào stop?
-- Nếu agent fail thì retry hay fallback?
+## Milestone 3: Worker Agents
 
-## Milestone 3: Worker agents
-
-File gợi ý:
+Suggested files:
 
 - `agents/researcher.py`
 - `agents/analyst.py`
 - `agents/writer.py`
 
-TODO(student): implement từng worker.
+Implemented behavior:
 
-## Milestone 4: Trace và benchmark
+- Researcher uses `SearchClient` and stores `sources` plus `research_notes`.
+- Analyst creates structured claims, caveats, and evidence notes.
+- Writer synthesizes the final answer with source references.
+- Optional Critic checks final-answer citation coverage.
 
-File gợi ý:
+## Milestone 4: Trace And Benchmark
+
+Suggested files:
 
 - `observability/tracing.py`
 - `evaluation/benchmark.py`
 - `evaluation/report.py`
 
-Benchmark tối thiểu:
+Benchmark metrics:
 
-| Metric | Cách đo gợi ý |
+| Metric | Measurement |
 |---|---|
-| Latency | wall-clock time |
-| Cost | token usage hoặc provider usage |
-| Quality | rubric 0-10 do peer review |
-| Citation coverage | số claims có source / tổng claims chính |
-| Failure rate | số query fail / tổng query |
+| Latency | Wall-clock time |
+| Cost | Provider usage when available |
+| Quality | Lightweight 0-10 score |
+| Citation coverage | Source/citation count in final state |
+| Failure rate | Error count in final state |
 
-## Exit ticket
+Run:
 
-Mỗi nhóm trả lời 2 câu:
+```bash
+python -m multi_agent_research_lab.cli benchmark
+```
 
-1. Case nào nên dùng multi-agent? Vì sao?
-2. Case nào không nên dùng multi-agent? Vì sao?
+The report is written to `reports/benchmark_report.md`.
+
+## Exit Ticket
+
+Answer these questions:
+
+1. When should you use a multi-agent workflow, and why?
+2. When should you avoid a multi-agent workflow, and why?
